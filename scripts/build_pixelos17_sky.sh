@@ -7,7 +7,7 @@
 #  carries all changes as commits; this script no longer patches anything on the fly.
 #    device   android_device_xiaomi_sky, android_device_xiaomi_sm4450-common
 #             (LineageOS-style, from the xiaomi-ravelin sm4450 6.6 bring-up)
-#    kernel   android_kernel_xiaomi_sm4450 (6.6 "onkar": Suvojeet's kernel, WALT kept,
+#    kernel   android_kernel_xiaomi_sm4450 (6.6 "onkar": Suvojeet's kernel, CASS + schedutil,
 #             TopexGuy's watchdog/BBR fixes, moinator856's ramoops), -modules, -devicetrees
 #    hw       android_hardware_xiaomi (LineageOS + fingerprint crash fix), branch seventeen-6.6
 #    vendor   NOT downloaded: extracted here from Xiaomi's official stock ROMs
@@ -752,7 +752,8 @@ validate_trees() {
   for f in BoardConfigCommon.mk common.mk proprietary-files.txt; do [[ -f "$cm/$f" ]] || die "common tree missing $f"; done
   grep -q '^PRODUCT_NAME := custom_sky$' "$d/custom_sky.mk" || die "custom_sky.mk doesn't define custom_sky"
   for f in vendor/custom/config/common_full_phone.mk hardware/qcom-caf/sm8450-6.6/audio/primary-hal \
-           vendor/qcom/opensource/power/config/parrot/powerhint.xml hardware/xiaomi/vintf; do
+           hardware/lineage/interfaces/power-libperfmgr hardware/google/pixel/power-libperfmgr \
+           hardware/qcom-caf/common/libqti-perfd-client device/lineage/sepolicy/libperfmgr hardware/xiaomi/vintf; do
     [[ -e "$f" ]] || { echo "   missing: $f"; bad=1; }; done
   (( bad == 0 )) || die "the trees need paths that don't exist (above)"
   ok "device trees + PixelOS product OK"
@@ -762,12 +763,12 @@ validate_trees() {
   [[ "$kv" == 6.6.* ]] || die "kernel/xiaomi/sm4450 is $kv, expected 6.6"
   for c in $(mk_list "$cm/BoardConfigCommon.mk" TARGET_KERNEL_CONFIG); do
     [[ -f "$k/arch/arm64/configs/$c" ]] || die "kernel config $c missing from $k"; done
-  grep -q '^CONFIG_SCHED_WALT=m' "$k/arch/arm64/configs/vendor/parrot_perf.config" || die "WALT is not enabled in parrot_perf.config"
+  grep -q '^CONFIG_SCHED_CASS=y' "$k/arch/arm64/configs/vendor/parrot_perf.config" || die "CASS is not enabled in parrot_perf.config"
   for c in $(mk_list "$cm/BoardConfigCommon.mk" TARGET_KERNEL_EXT_MODULES); do
     [[ -d "$km/$c" ]] || die "kernel module source $km/$c missing"; done
   [[ -d kernel/xiaomi/sm4450-devicetrees ]] || die "kernel/xiaomi/sm4450-devicetrees missing"
   n=$(lfs_pointers_in "$k"); (( n == 0 )) || die "kernel has $n Git-LFS placeholder files (RESYNC=1)"
-  ok "kernel: $kv ($(sed -n 's/^CONFIG_LOCALVERSION="\(.*\)"/\1/p' "$k/arch/arm64/configs/vendor/parrot_perf.config"), WALT), $(mk_list "$cm/BoardConfigCommon.mk" TARGET_KERNEL_EXT_MODULES | wc -l) external module dirs"
+  ok "kernel: $kv ($(sed -n 's/^CONFIG_LOCALVERSION="\(.*\)"/\1/p' "$k/arch/arm64/configs/vendor/parrot_perf.config"), CASS), $(mk_list "$cm/BoardConfigCommon.mk" TARGET_KERNEL_EXT_MODULES | wc -l) external module dirs"
 }
 
 # =============================== STAGE 4 =====================================
@@ -1248,7 +1249,7 @@ rel_release_notes_md() { cat <<'__SKY17_REL_RELEASE_NOTES_MD__'
 ## Highlights
 
 - PixelOS 17 on Android 17 (`@RELEASE@`), security patch **@SPL@**
-- **Linux @KERNEL@** (`-onkar`): new GKI 6.6 kernel built from source, Qualcomm's WALT scheduler kept for battery life, BBR + FQ networking, lazy RCU
+- **Linux @KERNEL@** (`-onkar`): GKI 6.6 kernel built from source, CASS scheduler with schedutil and windowed load tracking, BBR + fq_codel networking, lazy RCU
 - New device trees from the LineageOS-style sm4450 6.6 bring-up; HyperOS 3 (mist OS3.0.306) common blobs, sky OS2.0.210 device blobs and firmware
 - Smoother and lighter: zram lz4 with zstd recompression of idle pages, MGLRU, THP only where asked, mq-deadline I/O, tuned dalvik heap and LMK, Settings/SystemUI compiled ahead of time, faster boot (device links settle on a timeout)
 - **Built-in OTA updates** (Settings → System → Updater)
