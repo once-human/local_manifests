@@ -1250,8 +1250,11 @@ rel_release_notes_md() { cat <<'__SKY17_REL_RELEASE_NOTES_MD__'
 
 - PixelOS 17 on Android 17 (`@RELEASE@`), security patch **@SPL@**
 - **Linux @KERNEL@** (`-onkar`): GKI 6.6 kernel built from source, CASS scheduler with schedutil and windowed load tracking, BBR + fq_codel networking, lazy RCU
-- New device trees from the LineageOS-style sm4450 6.6 bring-up; HyperOS 3 (mist OS3.0.306) common blobs, sky OS2.0.210 device blobs and firmware
-- Smoother and lighter: zram lz4 with zstd recompression of idle pages, MGLRU, THP only where asked, mq-deadline I/O, tuned dalvik heap and LMK, Settings/SystemUI compiled ahead of time, faster boot (device links settle on a timeout)
+- New power HAL (libperfmgr) in place of Qualcomm's perf stack, tuned for the CASS kernel
+- Smart charging: charge current follows battery temperature
+- Touch: fixes for the touchscreen going dead after waking on NVT (nt36672c) panels
+- Calls: the screen no longer goes off by itself (see known issues)
+- Stronger vibration
 - **Built-in OTA updates** (Settings → System → Updater)
 - **User build**: SELinux **enforcing**, signed with private **release keys**
 
@@ -1268,7 +1271,7 @@ rel_release_notes_md() { cat <<'__SKY17_REL_RELEASE_NOTES_MD__'
 | Fingerprint: FPC units | @S_FP_FPC@ |
 | Fingerprint: Goodix units | @S_FP_GDX@ |
 | GPS | @S_GPS@ |
-| Sensors (rotation, brightness, proximity) | @S_SENS@ |
+| Sensors (rotation, brightness) | @S_SENS@ |
 | NFC (models that have it) | @S_NFC@ |
 | 90 Hz display, brightness | @S_DISP@ |
 | Charging, USB file transfer | @S_USB@ |
@@ -1277,7 +1280,8 @@ rel_release_notes_md() { cat <<'__SKY17_REL_RELEASE_NOTES_MD__'
 
 ## Known issues
 
-@RECOVERY_NOTE@- Coming from the October (5.10) build: clean install required (new kernel, new trees)
+@RECOVERY_NOTE@- The screen stays on during calls: sky has no real proximity sensor and the touchscreen one misfired, so it's off. Use the power button to turn the screen off
+- Coming from the October (5.10) build: clean install required (new kernel, new trees)
 - @EXTRA_ISSUES@
 
 ## Install
@@ -1292,7 +1296,7 @@ See **INSTALL.md**. Short version: unlocked bootloader + HyperOS 2 firmware (OS2
 
 ## Credits
 
-Venkat and the xiaomi-ravelin team (sm4450 6.6 bring-up) · Suvojeet (6.6 kernel) · TopexGuy · moinator856 · lostark13 · anonytry · PixelOS and LineageOS teams.
+Venkat and the xiaomi-ravelin team (sm4450 6.6 bring-up) · Suvojeet (6.6 kernel, call fix) · Altaf Yafai (touch fixes) · TopexGuy · moinator856 · lostark13 · anonytry · PixelOS and LineageOS teams.
 __SKY17_REL_RELEASE_NOTES_MD__
 }
 rel_fix_super_empty() { cat <<'__SKY17_FIX_SUPER_EMPTY__'
