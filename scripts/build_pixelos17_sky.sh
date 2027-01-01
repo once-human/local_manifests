@@ -3,11 +3,11 @@
 #  build_pixelos17_sky.sh  v4  --  PixelOS 17 (Android 17) for Xiaomi "sky"
 #  Redmi 12 5G / Redmi Note 12R / POCO M6 Pro 5G  (Snapdragon 4 Gen 2, "parrot")
 #
-#  v4: Linux 6.6. Every tree is ours (github.com/once-human, branch "seventeen") and
+#  v4: Linux 6.6. Every tree is ours (github.com/once-human, branch "seventeen-qpr2") and
 #  carries all changes as commits; this script no longer patches anything on the fly.
 #    device   android_device_xiaomi_sky, android_device_xiaomi_sm4450-common
 #             (LineageOS-style, from the xiaomi-ravelin sm4450 6.6 bring-up)
-#    kernel   android_kernel_xiaomi_sm4450 (6.6 "onkar": Suvojeet's kernel, CASS + schedutil,
+#    kernel   android_kernel_xiaomi_sm4450 (6.6 "pixelos": Suvojeet's kernel, CASS + schedutil,
 #             TopexGuy's watchdog/BBR fixes, moinator856's ramoops), -modules, -devicetrees
 #    hw       android_hardware_xiaomi (LineageOS + fingerprint crash fix), branch seventeen-6.6
 #    vendor   NOT downloaded: extracted here from Xiaomi's official stock ROMs
@@ -54,7 +54,7 @@ set -Eeo pipefail
 SCRIPT_VERSION="4.0"
 
 # ------------------------------- config --------------------------------------
-WORKDIR="${WORKDIR:-$HOME/pixelos17}"
+WORKDIR="${WORKDIR:-$HOME/pixelos17-qpr2}"
 BUILD_TYPE="${BUILD_TYPE:-user}"
 SIGN="${SIGN:-1}"
 ROM_MAINTAINER="${ROM_MAINTAINER:-Onkar Yaglewad}"
@@ -62,18 +62,18 @@ CODENAME="sky"
 FLASH_FIRMWARE="${FLASH_FIRMWARE:-1}"
 ROM_DIR="${ROM_DIR:-$HOME/stock-roms}"
 
-ANDROID_BRANCH="seventeen"
+ANDROID_BRANCH="seventeen-qpr2"
 MANIFEST_URL="https://github.com/PixelOS-AOSP/android_manifest.git"
-LOCAL_MANIFEST_URL="https://raw.githubusercontent.com/once-human/local_manifests/seventeen/sky.xml"
+LOCAL_MANIFEST_URL="https://raw.githubusercontent.com/once-human/local_manifests/seventeen-qpr2/sky.xml"
 
 # what the local manifest brings in: path|url|branch (checked before syncing)
 TREES=(
-  "device/xiaomi/sky|https://github.com/once-human/android_device_xiaomi_sky.git|seventeen"
-  "device/xiaomi/sm4450-common|https://github.com/once-human/android_device_xiaomi_sm4450-common.git|seventeen"
-  "kernel/xiaomi/sm4450|https://github.com/once-human/android_kernel_xiaomi_sm4450.git|seventeen"
-  "kernel/xiaomi/sm4450-modules|https://github.com/once-human/android_kernel_xiaomi_sm4450-modules.git|seventeen"
-  "kernel/xiaomi/sm4450-devicetrees|https://github.com/once-human/android_kernel_xiaomi_sm4450-devicetrees.git|seventeen"
-  "hardware/xiaomi|https://github.com/once-human/android_hardware_xiaomi.git|seventeen-6.6"
+  "device/xiaomi/sky|https://github.com/once-human/android_device_xiaomi_sky.git|seventeen-qpr2"
+  "device/xiaomi/sm4450-common|https://github.com/once-human/android_device_xiaomi_sm4450-common.git|seventeen-qpr2"
+  "kernel/xiaomi/sm4450|https://github.com/once-human/android_kernel_xiaomi_sm4450.git|seventeen-qpr2"
+  "kernel/xiaomi/sm4450-modules|https://github.com/once-human/android_kernel_xiaomi_sm4450-modules.git|seventeen-qpr2"
+  "kernel/xiaomi/sm4450-devicetrees|https://github.com/once-human/android_kernel_xiaomi_sm4450-devicetrees.git|seventeen-qpr2"
+  "hardware/xiaomi|https://github.com/once-human/android_hardware_xiaomi.git|seventeen-qpr2"
 )
 # v3 (5.10, TopexGuy) checkouts that were cloned by the script, not by repo: removed once
 V3_PATHS=(device/xiaomi/sky vendor/xiaomi/sky kernel/xiaomi/sky kernel/xiaomi/sm8450-modules
@@ -336,7 +336,7 @@ preflight() {
   for t in "${TREES[@]}"; do IFS='|' read -r tp tu tb <<<"$t"; checks+=("$tp|$tu|$tb"); done
   checks+=(
     "LineageOS sepolicy|https://github.com/LineageOS/android_device_lineage_sepolicy.git|lineage-24.0"
-    "PixelOS vendor/custom|https://github.com/PixelOS-AOSP/android_vendor_custom.git|seventeen"
+    "PixelOS vendor/custom|https://github.com/PixelOS-AOSP/android_vendor_custom.git|seventeen-qpr2"
   )
   local c name url br bad=0
   for c in "${checks[@]}"; do
@@ -346,8 +346,8 @@ preflight() {
   done
   if retry 3 5 curl -fsSL -o /dev/null "$LOCAL_MANIFEST_URL"; then ok "local manifest (sky.xml)"
   else printf '  %s✘%s local manifest: %s\n' "$C_R" "$C_0" "$LOCAL_MANIFEST_URL"; bad=1; fi
-  if timeout 60 git ls-remote https://android.googlesource.com/platform/build/release refs/tags/android-17.0.0_r1 2>/dev/null | grep -q .; then
-    ok "android.googlesource.com (AOSP android-17.0.0_r1)"
+  if timeout 60 git ls-remote https://android.googlesource.com/platform/build/release refs/tags/android-17.0.0_r2 2>/dev/null | grep -q .; then
+    ok "android.googlesource.com (AOSP android-17.0.0_r2)"
   else printf '  %s✘%s android.googlesource.com unreachable (AOSP source)\n' "$C_R" "$C_0"; bad=1; fi
   (( bad == 0 )) || soft_fail "Some sources are unreachable (see ✘ above). Check your internet/firewall, or the repo moved; nothing was downloaded."
 
@@ -781,7 +781,7 @@ load_build_env() {
   # lunch directly: breakfast runs roomservice, which could pull the old PixelOS sky repos back in
   local rel ok_=0
   : > "$LOG_DIR/lunch.log"
-  for rel in "$(sed -n 's/^aosp_target_release=//p' vendor/lineage/vars/aosp_target_release | tr -d ' ')" cp2a cp1a trunk_staging; do
+  for rel in "$(sed -n 's/^aosp_target_release=//p' vendor/lineage/vars/aosp_target_release | tr -d ' ')"; do
     [[ -z "$rel" ]] && continue
     lunch "custom_${CODENAME}-${rel}-${BUILD_TYPE}" >>"$LOG_DIR/lunch.log" 2>&1 && { ok_=1; break; }
   done
@@ -949,7 +949,7 @@ verify_output() {
 # Release package: fastboot zip + OTA zip + recovery.img + docs + checksums + Updater feed.
 REL_IMGS=(boot vendor_boot dtbo vbmeta vbmeta_system)   # physical, non-firmware partitions the fastboot zip flashes
 REL_NOT_FLASHED=(recovery)                               # in the OTA, deliberately not in the fastboot zip
-RELEASE_DIR="${RELEASE_DIR:-$HOME/release}"
+RELEASE_DIR="${RELEASE_DIR:-$HOME/release-qpr2}"
 STATUS_FILE="$WORKDIR/release-status.conf"
 
 in_list() { local x=$1 y; shift; for y in "$@"; do [[ "$x" == "$y" ]] && return 0; done; return 1; }
@@ -1249,7 +1249,7 @@ rel_release_notes_md() { cat <<'__SKY17_REL_RELEASE_NOTES_MD__'
 ## Highlights
 
 - PixelOS 17 on Android 17 (`@RELEASE@`), security patch **@SPL@**
-- **Linux @KERNEL@** (`-onkar`): GKI 6.6 kernel built from source, CASS scheduler with schedutil and windowed load tracking, BBR + fq_codel networking, lazy RCU
+- **Linux @KERNEL@** (`-pixelos`): GKI 6.6 kernel built from source, CASS scheduler with schedutil and windowed load tracking, BBR + fq_codel networking, lazy RCU
 - New power HAL (libperfmgr) in place of Qualcomm's perf stack, tuned for the CASS kernel
 - Smart charging: charge current follows battery temperature
 - Touch: fixes for the touchscreen going dead after waking on NVT (nt36672c) panels
